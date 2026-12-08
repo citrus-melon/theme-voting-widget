@@ -23,4 +23,5 @@ See dev-docs for development setup and more info
 ### Tech stack
 * Typescript
 * pnpm
-* (TODO)
+* Node
+* SQLite
