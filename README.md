@@ -25,3 +25,8 @@ See dev-docs for development setup and more info
 * pnpm
 * Node
 * SQLite
+
+## Development
+
+See [dev-docs/development.md](dev-docs/development.md) for prerequisites,
+workspace commands, and the local client/server URLs.
