@@ -48,3 +48,15 @@ behavioral requirements in `requirements.md`, where possible.
 * Rely on reverse-proxy or network allowlisting for endpoint access.
 * Provide browser-friendly HTML and JSON representations.
 * Offer CSV export as an optional convenience for trusted users.
+
+## Response API
+
+* Use `GET /api/responses/:kind/:identifier` to retrieve one response.
+* Use `PUT /api/responses/:kind/:identifier` for a complete proposals update and
+  `PATCH` for autosave-style updates that omit unchanged fields.
+* `kind` is either `name` or `telegram`; browser names are trimmed and used as
+  case-sensitive identifiers, with no impersonation protection.
+* Retrieval does not create data. Updates create or replace a response for the
+  identity and canonicalize proposals.
+* Submitted proposals may preserve a removed theme only in an existing response.
+  Unknown theme IDs cannot be introduced through the API.

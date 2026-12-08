@@ -51,6 +51,15 @@ export interface ConfigurationStatus {
   warnings: ConfigurationMismatchWarning[];
 }
 
+export interface ResponseUpdateRequest {
+  proposals?: readonly ThemeProposal[];
+  completed?: boolean;
+}
+
+export interface ApiErrorResponse {
+  error: string;
+}
+
 export function canonicalThemeProposal(
   partialThemeIds: readonly ThemeId[],
 ): ThemeProposal {
