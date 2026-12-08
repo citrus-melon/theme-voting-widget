@@ -39,6 +39,18 @@ export interface HealthResponse {
   service: "theme-voting-server";
 }
 
+export interface ConfigurationMismatchWarning {
+  type: "removed-themes";
+  removedThemeIds: ThemeId[];
+  affectedVoterCount: number;
+  message: string;
+}
+
+export interface ConfigurationStatus {
+  configuration: ThemeConfiguration;
+  warnings: ConfigurationMismatchWarning[];
+}
+
 export function canonicalThemeProposal(
   partialThemeIds: readonly ThemeId[],
 ): ThemeProposal {
@@ -51,4 +63,45 @@ export function canonicalThemeProposal(
 
 export function proposalKey(proposal: readonly ThemeId[]): string {
   return [...new Set(proposal)].sort().join("\u001f");
+}
+
+export function setInitialThemeApproval(
+  proposals: readonly ThemeProposal[],
+  themeId: ThemeId,
+  approved: boolean,
+): ThemeProposal[] {
+  const singleKey = proposalKey([themeId]);
+  const preserved = proposals
+    .filter((proposal) => proposalKey(proposal) !== singleKey)
+    .map((proposal) => canonicalThemeProposal(proposal));
+
+  if (approved) {
+    preserved.push(canonicalThemeProposal([themeId]));
+  }
+
+  const unique = new Map<string, ThemeProposal>();
+  for (const proposal of preserved) {
+    unique.set(proposalKey(proposal), proposal);
+  }
+  return [...unique.values()].sort((a, b) => proposalKey(a).localeCompare(proposalKey(b)));
+}
+
+export function removeProposal(
+  proposals: readonly ThemeProposal[],
+  proposal: readonly ThemeId[],
+): ThemeProposal[] {
+  const key = proposalKey(proposal);
+  return proposals
+    .filter((candidate) => proposalKey(candidate) !== key)
+    .map((candidate) => canonicalThemeProposal(candidate));
+}
+
+export function validateThemeProposal(
+  proposal: readonly ThemeId[],
+): ThemeProposal {
+  const canonical = canonicalThemeProposal(proposal);
+  if (canonical.some((themeId) => typeof themeId !== "string" || themeId.trim() === "")) {
+    throw new Error("Theme proposal IDs must be non-empty strings");
+  }
+  return canonical;
 }

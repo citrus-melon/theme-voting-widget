@@ -8,3 +8,7 @@ dist/
 *.db
 *.sqlite
 *.sqlite3
+
+# Local voting content is intentionally maintained outside version control.
+/config/
+/apps/client/public/themes/

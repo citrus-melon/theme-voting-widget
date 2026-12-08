@@ -1,7 +1,19 @@
 import http from "node:http";
 import type { HealthResponse } from "@theme-voting/shared";
+import { configurationStatus, loadThemeConfiguration } from "./config.js";
+import { ResponseStore } from "./persistence.js";
 
 const port = Number(process.env.PORT ?? 3001);
+const configuration = loadThemeConfiguration();
+const store = new ResponseStore();
+
+function json(response: http.ServerResponse, status: number, body: unknown): void {
+  response.writeHead(status, {
+    "content-type": "application/json",
+    "cache-control": "no-store",
+  });
+  response.end(JSON.stringify(body));
+}
 
 const server = http.createServer((request, response) => {
   if (request.method === "GET" && request.url === "/health") {
@@ -9,11 +21,17 @@ const server = http.createServer((request, response) => {
       ok: true,
       service: "theme-voting-server",
     };
-    response.writeHead(200, {
-      "content-type": "application/json",
-      "cache-control": "no-store",
-    });
-    response.end(JSON.stringify(body));
+    json(response, 200, body);
+    return;
+  }
+
+  if (request.method === "GET" && request.url === "/api/config") {
+    json(response, 200, configuration);
+    return;
+  }
+
+  if (request.method === "GET" && request.url === "/api/config-status") {
+    json(response, 200, configurationStatus(configuration, store.list()));
     return;
   }
 
