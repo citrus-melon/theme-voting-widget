@@ -1,0 +1,172 @@
+.top-nav {
+  height: 3rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 5.5rem);
+  justify-content: center;
+  padding: 1.25rem 0;
+}
+
+.card h1 {
+  font-size: clamp(1.65rem, 7vw, 2.5rem);
+  line-height: 1.05;
+  margin: 0 0 1rem;
+  letter-spacing: -0.03em;
+}
+
+.card h2,
+.proposal-section h2 {
+  font-size: 1rem;
+  margin: 1.25rem 0 0.75rem;
+}
+
+.card p {
+  line-height: 1.55;
+  color: #555b56;
+  margin: 0 0 1.5rem;
+}
+
+.intro,
+.thanks,
+.results,
+.error-card {
+  text-align: center;
+  align-items: center;
+}
+
+.primary,
+.secondary,
+.answer,
+.add-button,
+.lightbox-button,
+.text-button,
+.lightbox-close {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.primary,
+.secondary,
+.answer,
+.add-button {
+  min-height: 3rem;
+  border-radius: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  font-weight: 700;
+}
+
+.primary {
+  background: #16833b;
+  color: #fff;
+}
+
+.primary:disabled,
+.answer:disabled,
+.text-button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.secondary,
+.answer,
+.add-button {
+  background: #f0f2ef;
+  color: #171917;
+}
+
+.text-button {
+  background: transparent;
+  color: #4d534e;
+  min-height: 2.75rem;
+  padding: 0.5rem;
+}
+
+.danger {
+  color: #8a3737;
+}
+
+.field input {
+  width: 100%;
+  min-height: 3.25rem;
+  border: 1px solid #dfe3df;
+  border-radius: 0.75rem;
+  padding: 0 1rem;
+  font: inherit;
+  background: #fff;
+  color: #171917;
+}
+
+.field input:focus {
+  outline: 3px solid rgba(22, 131, 59, 0.18);
+  border-color: #16833b;
+}
+
+.notice {
+  font-size: 0.875rem;
+  margin: 0.75rem 0 1.25rem;
+}
+
+.progress {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  width: min(12rem, 45vw);
+}
+
+.progress span {
+  height: 0.35rem;
+  border-radius: 999px;
+  background: #e5e8e5;
+}
+
+.progress .filled {
+  background: #16833b;
+}
+
+.eyebrow {
+  color: #16833b !important;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.75rem;
+}
+
+.approval {
+  align-items: center;
+  text-align: center;
+  justify-content: flex-start;
+  padding-top: 1.25rem;
+}
+
+.approval-image {
+  width: min(100%, 24rem);
+  max-height: 48vh;
+  object-fit: contain;
+  margin: 0.25rem auto 1.25rem;
+}
+
+.answer-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  width: min(100%, 24rem);
+}
+
+.answer.selected.yes {
+  background: #16833b;
+  color: #fff;
+}
+
+.answer.selected.no {
+  background: #4d534e;
+  color: #fff;
+}

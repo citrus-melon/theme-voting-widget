@@ -1,0 +1,88 @@
+.proposals {
+  justify-content: flex-start;
+  min-height: auto;
+  padding-top: 0.25rem;
+}
+
+.proposal-section {
+  border-top: 1px solid #edf0ed;
+  padding-bottom: 0.5rem;
+}
+
+.proposal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 4.25rem;
+  border-bottom: 1px solid #edf0ed;
+}
+
+.proposal-preview,
+.builder-preview {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.proposal-preview img,
+.builder-preview img {
+  width: clamp(3.25rem, 15vw, 5.25rem);
+  height: clamp(3.25rem, 15vw, 5.25rem);
+  object-fit: contain;
+  background: #f5f6f4;
+  border-radius: 0.5rem;
+  margin-right: -0.35rem;
+}
+
+.removed-theme {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 0.5rem;
+  background: #f0f0ed;
+  color: #777;
+  font-size: 0.65rem;
+  margin-right: -0.35rem;
+}
+
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.row-actions .secondary {
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.add-button {
+  width: 100%;
+  margin-top: 0.75rem;
+}
+
+.proposal-footer,
+.builder-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.proposal-footer .secondary {
+  flex: 1;
+}
+
+.builder {
+  margin-top: 1.25rem;
+  border-top: 1px solid #edf0ed;
+}
+
+.builder p {
+  margin-bottom: 0.75rem;
+}
+

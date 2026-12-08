@@ -1,0 +1,46 @@
+:root {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #171917;
+  background: #ffffff;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+.shell {
+  width: min(100% - 2rem, 44rem);
+  margin: 0 auto;
+  min-height: 100vh;
+  padding: 1rem 0 2.5rem;
+  position: relative;
+}
+
+.shell.loading {
+  display: grid;
+  place-items: center;
+  color: #727872;
+}
+
+@media (min-width: 700px) {
+  .shell {
+    padding-top: 2rem;
+  }
+
+  .card {
+    min-height: calc(100vh - 7rem);
+  }
+
+  .theme-gallery {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
