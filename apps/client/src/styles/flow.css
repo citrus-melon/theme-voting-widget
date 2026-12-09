@@ -118,18 +118,43 @@
 .progress {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.35rem;
-  width: min(12rem, 45vw);
+  gap: 0.5rem;
+  width: min(16rem, 44vw);
 }
 
-.progress span {
+.progress-step {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.progress-label {
+  overflow: hidden;
+  color: #555b56;
+  font-size: 0.65rem;
+  line-height: 1;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.progress-pill {
+  display: block;
   height: 0.35rem;
   border-radius: 999px;
   background: #e5e8e5;
+  overflow: hidden;
 }
 
-.progress .filled {
+.progress-fill {
+  display: block;
+  height: 100%;
   background: #16833b;
+  transition: width 180ms ease-out;
+}
+
+.progress-pill.complete .progress-fill {
+  width: 100%;
 }
 
 .eyebrow {
@@ -152,6 +177,10 @@
   max-height: 48vh;
   object-fit: contain;
   margin: 0.25rem auto 1.25rem;
+}
+
+.approval-subtitle {
+  margin-bottom: 0.75rem !important;
 }
 
 .answer-row {

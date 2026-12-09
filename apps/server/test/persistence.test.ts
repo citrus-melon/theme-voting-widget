@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -59,6 +59,28 @@ describe("configuration compatibility", () => {
       "ocean",
       "cosmos",
     ]);
+    expect(configuration.strings.introBody).toBe(
+      "This should only take 10 minutes tops. You can and should vote for as many themes as you want! First, I'll ask you to give a quick vibe check on each theme. Don't think too hard, just answer whether each theme would motivate you to help with interhouse. Then, I'll ask you to vote for combinations of themes, since they have a lot of overlap",
+    );
+    expect(configuration.strings.themeBuilderDoneButton).toBe("done");
+  });
+
+  it("rejects configurations missing voter-facing copy", () => {
+    const directory = mkdtempSync(join(tmpdir(), "theme-config-"));
+    directories.push(directory);
+    const configuration = loadThemeConfiguration();
+    const incomplete = {
+      ...configuration,
+      strings: {
+        ...configuration.strings,
+        approvalHeading: undefined,
+      },
+    };
+    const path = join(directory, "themes.json");
+    writeFileSync(path, JSON.stringify(incomplete));
+    expect(() => loadThemeConfiguration(path)).toThrow(
+      "Theme configuration string approvalHeading must be non-empty",
+    );
   });
 
   it("reports removed themes without deleting saved response data", () => {

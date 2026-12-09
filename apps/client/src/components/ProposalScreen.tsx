@@ -6,6 +6,7 @@ import {
   type ThemeConfiguration,
   type ThemeId,
   type ThemeProposal,
+  type UIStrings,
 } from "@theme-voting/shared";
 import { ProposalPreview } from "./ProposalPreview.js";
 import { ThemeBuilder } from "./ThemeBuilder.js";
@@ -14,16 +15,19 @@ export function ProposalScreen({
   configuration,
   proposals,
   saving,
+  strings,
   onSaveProposals,
   onFinish,
 }: {
   configuration: ThemeConfiguration;
   proposals: readonly ThemeProposal[];
   saving: boolean;
+  strings: UIStrings;
   onSaveProposals: (proposals: readonly ThemeProposal[]) => Promise<boolean>;
   onFinish: () => void;
 }) {
-  const [builderOpen, setBuilderOpen] = useState(false);
+  const hasMultiPartProposals = proposals.some((proposal) => proposal.length > 1);
+  const [builderOpen, setBuilderOpen] = useState(!hasMultiPartProposals);
   const [builderDraft, setBuilderDraft] = useState<ThemeId[]>([]);
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const multiPartProposals = proposals.filter((proposal) => proposal.length > 1);
@@ -35,9 +39,10 @@ export function ProposalScreen({
     setBuilderOpen(true);
   }
 
-  function closeBuilder() {
-    setBuilderOpen(false);
+  function closeBuilder(keepOpen = false) {
+    setBuilderOpen(keepOpen);
     setEditingKey(null);
+    setBuilderDraft([]);
   }
 
   function toggleDraft(themeId: ThemeId) {
@@ -61,51 +66,62 @@ export function ProposalScreen({
     const ordered = [...unique.values()].sort((a, b) =>
       proposalKey(a).localeCompare(proposalKey(b)),
     );
-    if (await onSaveProposals(ordered)) closeBuilder();
+    if (await onSaveProposals(ordered)) {
+      closeBuilder(!ordered.some((proposal) => proposal.length > 1));
+    }
   }
 
   async function deleteProposal(proposal: readonly ThemeId[]) {
-    if (await onSaveProposals(removeProposal(proposals, proposal))) closeBuilder();
+    if (await onSaveProposals(removeProposal(proposals, proposal))) {
+      closeBuilder(!proposals.some((candidate) =>
+        candidate.length > 1 && proposalKey(candidate) !== proposalKey(proposal),
+      ));
+    }
   }
 
   return (
     <section className="card proposals">
-      <h1>{multiPartProposals.length > 0 ? "Add more combinations?" : "What about a combination?"}</h1>
-      {multiPartProposals.length > 0 && (
-        <p>You can vote for as many combinations as you like.</p>
+      <h1>{hasMultiPartProposals ? strings.proposalExistingTitle : strings.proposalEmptyTitle}</h1>
+      {hasMultiPartProposals && (
+        <p>{strings.proposalEncouragement}</p>
       )}
 
-      {multiPartProposals.length > 0 && (
+      {hasMultiPartProposals && (
         <div className="proposal-section">
-          <h2>Combinations</h2>
+          <h2>{strings.multiProposalSectionTitle}</h2>
           {multiPartProposals.map((proposal) => (
             <div className="proposal-row" key={proposalKey(proposal)}>
               <ProposalPreview proposal={proposal} configuration={configuration} />
               <div className="row-actions">
-                <button className="secondary" type="button" onClick={() => openBuilder(proposal)}>Edit</button>
-                <button className="text-button danger" type="button" onClick={() => void deleteProposal(proposal)}>Remove</button>
+                <button className="secondary" type="button" onClick={() => openBuilder(proposal)}>
+                  {strings.editButton}
+                </button>
+                <button className="text-button danger" type="button" onClick={() => void deleteProposal(proposal)}>
+                  {strings.removeButton}
+                </button>
               </div>
             </div>
           ))}
           <button className="add-button" type="button" onClick={() => openBuilder()}>
-            + Add another
+            {strings.addAnotherButton}
           </button>
         </div>
       )}
 
-      {singlePartProposals.length > 0 && (
+      {hasMultiPartProposals && (
         <div className="proposal-section">
-          <h2>On their own</h2>
+          <h2>{strings.singleProposalSectionTitle}</h2>
           {singlePartProposals.map((proposal) => (
             <div className="proposal-row" key={proposalKey(proposal)}>
               <ProposalPreview proposal={proposal} configuration={configuration} />
-              <button
-                className="text-button danger"
-                type="button"
-                onClick={() => void deleteProposal(proposal)}
-              >
-                Remove
-              </button>
+              <div className="row-actions">
+                <button className="secondary" type="button" onClick={() => openBuilder(proposal)}>
+                  {strings.editButton}
+                </button>
+                <button className="text-button danger" type="button" onClick={() => void deleteProposal(proposal)}>
+                  {strings.removeButton}
+                </button>
+              </div>
             </div>
           ))}
         </div>
@@ -115,24 +131,24 @@ export function ProposalScreen({
         <ThemeBuilder
           themes={configuration.partialThemes}
           selectedIds={builderDraft}
+          strings={strings}
           saving={saving}
           onToggle={toggleDraft}
-          onCancel={closeBuilder}
           onDone={() => void finishBuilder()}
         />
       )}
 
-      {!builderOpen && (
+      {!builderOpen && hasMultiPartProposals && (
         <div className="proposal-footer">
-          {multiPartProposals.length === 0 && (
-            <button className="secondary" type="button" onClick={() => openBuilder()}>
-              Add a combination
-            </button>
-          )}
           <button className="text-button" type="button" onClick={onFinish} disabled={saving}>
-            Done
+            {strings.doneButton}
           </button>
         </div>
+      )}
+      {!hasMultiPartProposals && (
+        <button className="text-button skip-combination" type="button" onClick={onFinish} disabled={saving}>
+          {strings.skipCombinationButton}
+        </button>
       )}
     </section>
   );

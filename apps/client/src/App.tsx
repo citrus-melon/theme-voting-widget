@@ -18,11 +18,26 @@ export function App() {
   const proposals = session.response?.proposals ?? [];
 
   async function answerApproval(themeId: string, approved: boolean) {
-    if (!session.response) return;
-    const next = setInitialThemeApproval(session.response.proposals, themeId, approved);
+    const next = setInitialThemeApproval(proposals, themeId, approved);
     if (await session.saveProposals(next)) {
-      setApprovalIndex((index) => Math.min(index + 1, themes.length));
+      if (approvalIndex + 1 >= themes.length) {
+        setScreen("proposals");
+      } else {
+        setApprovalIndex((index) => index + 1);
+      }
     }
+  }
+
+  function advanceApproval() {
+    const theme = themes[approvalIndex];
+    if (!theme) {
+      setScreen("proposals");
+      return;
+    }
+    const approved = proposals.some((proposal) =>
+      proposal.length === 1 && proposal[0] === theme.id,
+    );
+    void answerApproval(theme.id, approved);
   }
 
   async function finishVoting() {
@@ -35,7 +50,11 @@ export function App() {
         setScreen("intro");
         break;
       case "approvals":
-        setApprovalIndex((index) => Math.max(0, index - 1));
+        if (approvalIndex > 0) {
+          setApprovalIndex((index) => index - 1);
+        } else {
+          setScreen("name");
+        }
         break;
       case "proposals":
         setScreen("approvals");
@@ -72,8 +91,13 @@ export function App() {
     <main className="shell">
       <FlowNavigation
         screen={screen}
-        canGoBack={screen !== "approvals" || approvalIndex > 0}
+        canGoBack
         onBack={goBack}
+        strings={configuration.strings}
+        approvalIndex={approvalIndex}
+        approvalCount={themes.length}
+        saving={session.saving}
+        onNextApproval={advanceApproval}
       />
 
       {screen === "intro" && (
@@ -101,6 +125,7 @@ export function App() {
           proposals={proposals}
           index={approvalIndex}
           saving={session.saving}
+          strings={configuration.strings}
           onAnswer={(themeId, approved) => void answerApproval(themeId, approved)}
           onContinue={() => setScreen("proposals")}
         />
@@ -111,6 +136,7 @@ export function App() {
           configuration={configuration}
           proposals={proposals}
           saving={session.saving}
+          strings={configuration.strings}
           onSaveProposals={session.saveProposals}
           onFinish={() => void finishVoting()}
         />
@@ -119,13 +145,18 @@ export function App() {
       {(screen === "thanks" || screen === "results") && (
         <CompletionScreen
           results={screen === "results"}
+          strings={configuration.strings}
           onShowResults={() => setScreen("results")}
-          onEdit={() => setScreen("proposals")}
+          onEdit={() => {
+            setApprovalIndex(0);
+            setScreen("approvals");
+          }}
+          onEditProposal={() => setScreen("proposals")}
         />
       )}
 
       {session.saveError && <div className="save-error" role="alert">{session.saveError}</div>}
-      {session.saving && <div className="saving" role="status">Saving…</div>}
+      {session.saving && <div className="saving" role="status">{configuration.strings.savingText}</div>}
     </main>
   );
 }

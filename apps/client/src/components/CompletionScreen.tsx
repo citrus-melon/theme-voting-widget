@@ -1,24 +1,46 @@
+import type { UIStrings } from "@theme-voting/shared";
+
 export function CompletionScreen({
   results,
+  strings,
   onShowResults,
   onEdit,
+  onEditProposal,
 }: {
   results: boolean;
+  strings: UIStrings;
   onShowResults: () => void;
   onEdit: () => void;
+  onEditProposal: () => void;
 }) {
   return results ? (
     <section className="card results">
-      <h1>Voting complete</h1>
-      <p>Your response is saved. Aggregate results will appear here when reporting is enabled.</p>
-      <button className="secondary" type="button" onClick={onEdit}>Edit responses</button>
+      <h1>{strings.resultsTitle}</h1>
+      <p>{strings.resultsBody}</p>
+      <button className="secondary" type="button" onClick={onEditProposal}>
+        {strings.resultsEditButton}
+      </button>
     </section>
   ) : (
     <section className="card thanks">
-      <p className="eyebrow">Complete</p>
-      <h1>All set!</h1>
-      <p>Thanks for voting. You can edit your responses any time.</p>
-      <button className="primary" type="button" onClick={onShowResults}>Results</button>
+      <h1>{strings.thanksTitle}</h1>
+      <p>
+        {strings.thanksBodyBeforeEdit}
+        <a
+          className="inline-link"
+          href="#edit-responses"
+          onClick={(event) => {
+            event.preventDefault();
+            onEdit();
+          }}
+        >
+          {strings.editResponsesLink}
+        </a>
+        {strings.thanksBodyAfterEdit}
+      </p>
+      <button className="primary" type="button" onClick={onShowResults}>
+        {strings.resultsButton}
+      </button>
     </section>
   );
 }

@@ -15,7 +15,11 @@ export function ProposalPreview({
         return theme ? (
           <img key={themeId} src={theme.image} alt="" />
         ) : (
-          <span key={themeId} className="removed-theme" title="Removed theme">
+          <span
+            key={themeId}
+            className="removed-theme"
+            title={configuration.strings.removedThemeLabel}
+          >
             {themeId}
           </span>
         );

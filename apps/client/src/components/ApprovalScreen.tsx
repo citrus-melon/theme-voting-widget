@@ -1,10 +1,11 @@
-import type { PartialTheme, ThemeProposal } from "@theme-voting/shared";
+import type { PartialTheme, ThemeProposal, UIStrings } from "@theme-voting/shared";
 
 export function ApprovalScreen({
   themes,
   proposals,
   index,
   saving,
+  strings,
   onAnswer,
   onContinue,
 }: {
@@ -12,15 +13,17 @@ export function ApprovalScreen({
   proposals: readonly ThemeProposal[];
   index: number;
   saving: boolean;
+  strings: UIStrings;
   onAnswer: (themeId: string, approved: boolean) => void;
   onContinue: () => void;
 }) {
-  if (themes.length === 0 || index >= themes.length) {
+  if (themes.length === 0) {
     return (
       <section className="card approval">
-        <h1>{themes.length === 0 ? "There are no themes configured" : "Vibe check complete"}</h1>
-        {themes.length > 0 && <p>Continue to add or edit combinations.</p>}
-        <button className="primary" type="button" onClick={onContinue}>Continue</button>
+        <h1>{strings.noThemesTitle}</h1>
+        <button className="primary" type="button" onClick={onContinue}>
+          {strings.noThemesContinueButton}
+        </button>
       </section>
     );
   }
@@ -32,17 +35,17 @@ export function ApprovalScreen({
 
   return (
     <section className="card approval">
-      <p className="eyebrow">Vibe check {index + 1} of {themes.length}</p>
-      <h1>Would you support this theme?</h1>
+      <h1>{strings.approvalHeading}</h1>
+      <p className="approval-subtitle">{strings.approvalSubtitle}</p>
       <img className="approval-image" src={theme.image} alt="" />
-      <div className="answer-row" aria-label={`Vote for ${theme.id}`}>
+      <div className="answer-row" aria-label={strings.approvalVoteLabel.replace("{theme}", theme.id)}>
         <button
           className={approved ? "answer selected yes" : "answer yes"}
           type="button"
           disabled={saving}
           onClick={() => onAnswer(theme.id, true)}
         >
-          Yes
+          {strings.yesButton}
         </button>
         <button
           className={!approved ? "answer selected no" : "answer no"}
@@ -50,7 +53,7 @@ export function ApprovalScreen({
           disabled={saving}
           onClick={() => onAnswer(theme.id, false)}
         >
-          No
+          {strings.noButton}
         </button>
       </div>
     </section>

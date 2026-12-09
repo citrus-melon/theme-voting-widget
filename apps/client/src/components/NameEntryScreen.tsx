@@ -23,7 +23,7 @@ export function NameEntryScreen({
       <h1>{strings.nameTitle}</h1>
       <form onSubmit={submit}>
         <label className="field">
-          <span className="sr-only">Name</span>
+          <span className="sr-only">{strings.nameInputLabel}</span>
           <input
             value={name}
             onChange={(event) => setName(event.target.value)}

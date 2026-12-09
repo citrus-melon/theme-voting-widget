@@ -35,6 +35,14 @@
   margin-right: -0.35rem;
 }
 
+.builder-preview img {
+  margin-right: 0.35rem;
+}
+
+.builder-preview img:last-child {
+  margin-right: 0;
+}
+
 .removed-theme {
   display: grid;
   place-items: center;
@@ -75,6 +83,25 @@
 
 .proposal-footer .secondary {
   flex: 1;
+}
+
+.skip-combination {
+  align-self: center;
+  margin-top: 1rem;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.inline-link {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #16833b;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
 }
 
 .builder {

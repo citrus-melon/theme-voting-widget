@@ -59,10 +59,10 @@ export function useVotingSession() {
       } else if (status === 404) {
         setResponse(null);
       } else {
-        setSaveError("Could not load your saved response");
+        setSaveError(configuration.strings.loadResponseError);
       }
     }).catch(() => {
-      if (active) setSaveError("Could not load your saved response");
+      if (active) setSaveError(configuration.strings.loadResponseError);
     });
     return () => {
       active = false;
@@ -91,17 +91,20 @@ export function useVotingSession() {
           { method: "PUT", body: JSON.stringify({ proposals: [], completed: false }) },
         );
         if (created.status !== 200) {
-          setSaveError("Could not create your response. Please try again.");
+          setSaveError(configuration?.strings.createResponseError ??
+            "Could not create your response. Please try again.");
           return false;
         }
         setResponse(created.body);
       } else {
-        setSaveError("Could not load your saved response");
+        setSaveError(configuration?.strings.loadResponseError ??
+          "Could not load your saved response");
         return false;
       }
       return true;
     } catch {
-      setSaveError("Could not load your saved response");
+      setSaveError(configuration?.strings.loadResponseError ??
+        "Could not load your saved response");
       return false;
     }
   }
@@ -122,7 +125,8 @@ export function useVotingSession() {
     ).catch(() => null);
     setSaving(false);
     if (!result || result.status !== 200) {
-      setSaveError("Your change could not be saved. Check your connection and try again.");
+      setSaveError(configuration?.strings.saveResponseError ??
+        "Your change could not be saved. Check your connection and try again.");
       return false;
     }
     setResponse(result.body);
