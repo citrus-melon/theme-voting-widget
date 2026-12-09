@@ -81,50 +81,59 @@ export function ProposalScreen({
 
   return (
     <section className="card proposals">
-      <h1>{hasMultiPartProposals ? strings.proposalExistingTitle : strings.proposalEmptyTitle}</h1>
-      {hasMultiPartProposals && (
-        <p>{strings.proposalEncouragement}</p>
-      )}
+      <h1>
+        {builderOpen && hasMultiPartProposals
+          ? strings.proposalBuilderTitle
+          : hasMultiPartProposals
+            ? strings.proposalExistingTitle
+            : strings.proposalEmptyTitle}
+      </h1>
 
-      {hasMultiPartProposals && (
-        <div className="proposal-section">
-          <h2>{strings.multiProposalSectionTitle}</h2>
-          {multiPartProposals.map((proposal) => (
-            <div className="proposal-row" key={proposalKey(proposal)}>
-              <ProposalPreview proposal={proposal} configuration={configuration} />
-              <div className="row-actions">
-                <button className="secondary" type="button" onClick={() => openBuilder(proposal)}>
-                  {strings.editButton}
-                </button>
-                <button className="text-button danger" type="button" onClick={() => void deleteProposal(proposal)}>
-                  {strings.removeButton}
-                </button>
+      {!builderOpen && hasMultiPartProposals && (
+        <>
+          <p>{strings.proposalEncouragement}</p>
+          <div className="proposal-section">
+            <h2>{strings.multiProposalSectionTitle}</h2>
+            <button className="add-button" type="button" onClick={() => openBuilder()}>
+              {strings.addAnotherButton}
+            </button>
+            {multiPartProposals.map((proposal) => (
+              <div className="proposal-row" key={proposalKey(proposal)}>
+                <ProposalPreview proposal={proposal} configuration={configuration} />
+                <div className="row-actions">
+                  <button className="secondary" type="button" onClick={() => openBuilder(proposal)}>
+                    {strings.editButton}
+                  </button>
+                  <button className="text-button danger" type="button" onClick={() => void deleteProposal(proposal)}>
+                    {strings.removeButton}
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
-          <button className="add-button" type="button" onClick={() => openBuilder()}>
-            {strings.addAnotherButton}
-          </button>
-        </div>
-      )}
+            ))}
+          </div>
 
-      {hasMultiPartProposals && (
-        <div className="proposal-section">
-          <h2>{strings.singleProposalSectionTitle}</h2>
-          {singlePartProposals.map((proposal) => (
-            <div className="proposal-row" key={proposalKey(proposal)}>
-              <ProposalPreview proposal={proposal} configuration={configuration} />
-              <div className="row-actions">
-                <button className="secondary" type="button" onClick={() => openBuilder(proposal)}>
-                  {strings.editButton}
-                </button>
-                <button className="text-button danger" type="button" onClick={() => void deleteProposal(proposal)}>
-                  {strings.removeButton}
-                </button>
+          <div className="proposal-section">
+            <h2>{strings.singleProposalSectionTitle}</h2>
+            {singlePartProposals.map((proposal) => (
+              <div className="proposal-row" key={proposalKey(proposal)}>
+                <ProposalPreview proposal={proposal} configuration={configuration} />
+                <div className="row-actions">
+                  <button className="secondary" type="button" onClick={() => openBuilder(proposal)}>
+                    {strings.editButton}
+                  </button>
+                  <button className="text-button danger" type="button" onClick={() => void deleteProposal(proposal)}>
+                    {strings.removeButton}
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+          <div className="proposal-footer">
+            <button className="text-button" type="button" onClick={onFinish} disabled={saving}>
+              {strings.doneButton}
+            </button>
+          </div>
+        </>
       )}
 
       {builderOpen && (
@@ -138,13 +147,6 @@ export function ProposalScreen({
         />
       )}
 
-      {!builderOpen && hasMultiPartProposals && (
-        <div className="proposal-footer">
-          <button className="text-button" type="button" onClick={onFinish} disabled={saving}>
-            {strings.doneButton}
-          </button>
-        </div>
-      )}
       {!hasMultiPartProposals && (
         <button className="text-button skip-combination" type="button" onClick={onFinish} disabled={saving}>
           {strings.skipCombinationButton}

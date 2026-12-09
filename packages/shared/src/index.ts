@@ -31,6 +31,7 @@ export interface UIStrings {
   noThemesContinueButton: string;
   proposalEmptyTitle: string;
   proposalExistingTitle: string;
+  proposalBuilderTitle: string;
   proposalEncouragement: string;
   multiProposalSectionTitle: string;
   singleProposalSectionTitle: string;
