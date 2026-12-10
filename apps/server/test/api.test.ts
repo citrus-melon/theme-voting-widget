@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -10,6 +11,22 @@ import { ResponseStore } from "../src/persistence.js";
 const directories: string[] = [];
 const servers: Array<ReturnType<typeof createServer>> = [];
 const stores: ResponseStore[] = [];
+const telegramBotToken = "test-bot-token";
+
+function createTelegramInitData(userId: number): string {
+  const fields = {
+    auth_date: String(Math.floor(Date.now() / 1000)),
+    query_id: "api-test-query",
+    user: JSON.stringify({ id: userId }),
+  };
+  const dataCheckString = Object.entries(fields)
+    .sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)
+    .map(([key, value]) => `${key}=${value}`)
+    .join("\n");
+  const secretKey = createHmac("sha256", telegramBotToken).update("WebAppData").digest();
+  const hash = createHmac("sha256", secretKey).update(dataCheckString).digest("hex");
+  return new URLSearchParams({ ...fields, hash }).toString();
+}
 
 afterEach(async () => {
   await Promise.all(servers.splice(0).map((server) =>
@@ -33,6 +50,7 @@ async function startTestServer(): Promise<{ baseUrl: string; store: ResponseStor
   const server = createServer({
     configuration: loadThemeConfiguration(),
     store,
+    telegramBotToken,
   });
   servers.push(server);
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -151,5 +169,43 @@ describe("response API", () => {
       ["forest"],
       ["removed-theme"],
     ]);
+  });
+
+  it("requires signed Telegram initData and binds requests to its user ID", async () => {
+    const { baseUrl, store } = await startTestServer();
+    const endpoint = `${baseUrl}/api/responses/telegram/123456`;
+
+    const preflight = await fetch(`${baseUrl}/api/telegram/auth`, { method: "OPTIONS" });
+    expect(preflight.headers.get("access-control-allow-methods")).toContain("POST");
+
+    expect((await fetch(endpoint)).status).toBe(401);
+
+    const unauthenticatedWrite = await fetch(endpoint, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ proposals: [] }),
+    });
+    expect(unauthenticatedWrite.status).toBe(401);
+    expect(store.get({ kind: "telegram", identifier: "123456" })).toBeNull();
+
+    const authenticated = await fetch(endpoint, {
+      headers: { "x-telegram-init-data": createTelegramInitData(123456) },
+    });
+    expect(authenticated.status).toBe(404);
+
+    const mismatched = await fetch(`${baseUrl}/api/responses/telegram/654321`, {
+      headers: { "x-telegram-init-data": createTelegramInitData(123456) },
+    });
+    expect(mismatched.status).toBe(403);
+
+    const auth = await fetch(`${baseUrl}/api/telegram/auth`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ initData: createTelegramInitData(123456) }),
+    });
+    expect(auth.status).toBe(200);
+    expect(await auth.json()).toEqual({
+      identity: { kind: "telegram", identifier: "123456" },
+    });
   });
 });

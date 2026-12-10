@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type {
   ThemeConfiguration,
   ThemeProposal,
@@ -6,6 +6,7 @@ import type {
   VoterResponse,
 } from "@theme-voting/shared";
 import { apiRequest } from "../api.js";
+import { getTelegramLaunch } from "../telegram.js";
 
 const SESSION_IDENTITY_KEY = "theme-voting.identity";
 
@@ -19,13 +20,48 @@ function getStoredIdentity(): VoterIdentity | null {
 }
 
 export function useVotingSession() {
+  const [telegramLaunch] = useState(getTelegramLaunch);
   const [configuration, setConfiguration] = useState<ThemeConfiguration | null>(null);
-  const [loadError, setLoadError] = useState("");
-  const [identity, setIdentity] = useState<VoterIdentity | null>(getStoredIdentity);
+  const [loadError, setLoadError] = useState(() =>
+    telegramLaunch.isTelegram && !telegramLaunch.initData
+      ? "Telegram authentication is missing. Open the voting app using its Telegram invitation button."
+      : "",
+  );
+  const [identity, setIdentity] = useState<VoterIdentity | null>(() =>
+    telegramLaunch.isTelegram ? null : getStoredIdentity(),
+  );
   const [response, setResponse] = useState<VoterResponse | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const initialIdentity = useRef(identity);
+
+  useEffect(() => {
+    telegramLaunch.webApp?.ready();
+  }, [telegramLaunch]);
+
+  useEffect(() => {
+    if (!telegramLaunch.isTelegram || !telegramLaunch.initData) return;
+    let active = true;
+    apiRequest<{ identity?: VoterIdentity; error?: string }>(
+      "/api/telegram/auth",
+      {
+        method: "POST",
+        body: JSON.stringify({ initData: telegramLaunch.initData }),
+      },
+    ).then(({ status, body }) => {
+      if (!active) return;
+      if (status !== 200 || body.identity?.kind !== "telegram") {
+        setLoadError(body.error ?? "Telegram authentication failed.");
+        return;
+      }
+      setIdentity(body.identity);
+      setLoadError("");
+    }).catch(() => {
+      if (active) setLoadError("Could not validate Telegram authentication.");
+    });
+    return () => {
+      active = false;
+    };
+  }, [telegramLaunch]);
 
   useEffect(() => {
     let active = true;
@@ -46,12 +82,15 @@ export function useVotingSession() {
   }, []);
 
   useEffect(() => {
-    const savedIdentity = initialIdentity.current;
-    if (!savedIdentity || !configuration) return;
+    if (!identity || !configuration) return;
     let active = true;
-    const identifier = encodeURIComponent(savedIdentity.identifier);
+    const identifier = encodeURIComponent(identity.identifier);
+    const headers = identity.kind === "telegram"
+      ? { "x-telegram-init-data": telegramLaunch.initData }
+      : undefined;
     apiRequest<VoterResponse | { error: string }>(
-      `/api/responses/${savedIdentity.kind}/${identifier}`,
+      `/api/responses/${identity.kind}/${identifier}`,
+      headers ? { headers } : undefined,
     ).then(({ status, body }) => {
       if (!active) return;
       if (status === 200) {
@@ -67,7 +106,7 @@ export function useVotingSession() {
     return () => {
       active = false;
     };
-  }, [configuration]);
+  }, [configuration, identity, telegramLaunch]);
 
   async function beginNameSession(name: string): Promise<boolean> {
     const nextIdentity: VoterIdentity = { kind: "name", identifier: name };
@@ -119,9 +158,16 @@ export function useVotingSession() {
     const identifier = encodeURIComponent(identity.identifier);
     const body: { proposals: readonly ThemeProposal[]; completed?: boolean } = { proposals };
     if (completed !== undefined) body.completed = completed;
+    const headers = identity.kind === "telegram"
+      ? { "x-telegram-init-data": telegramLaunch.initData }
+      : undefined;
     const result = await apiRequest<VoterResponse>(
       `/api/responses/${identity.kind}/${identifier}`,
-      { method: "PATCH", body: JSON.stringify(body) },
+      {
+        method: "PATCH",
+        body: JSON.stringify(body),
+        ...(headers ? { headers } : {}),
+      },
     ).catch(() => null);
     setSaving(false);
     if (!result || result.status !== 200) {

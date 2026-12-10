@@ -4,6 +4,7 @@
   "scripts": {
     "build": "pnpm -r --if-present build",
     "dev": "pnpm --parallel --filter @theme-voting/client --filter @theme-voting/server dev",
+    "telegram:invite": "pnpm --filter @theme-voting/server invite:telegram",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test"
   },

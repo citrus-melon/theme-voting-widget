@@ -17,6 +17,23 @@ is available at `http://localhost:3001`; `GET /health` returns service status.
 
 Use `.env.example` as the starting point for environment configuration.
 
+## Telegram Mini App
+
+Set `TELEGRAM_BOT_TOKEN` to the bot token and `TELEGRAM_WEB_APP_URL` to the
+public HTTPS URL of the deployed client. The bot token is used by the server to
+verify each Mini App launch and must remain private. Telegram launches must come
+from the Mini App button so the client receives signed launch data; ordinary
+browser visitors continue to vote by entering a name.
+
+Send an invitation button to a private chat where the bot can message the voter:
+
+```sh
+pnpm telegram:invite -- <chat-id>
+```
+
+The command sends a Telegram message containing a button that opens the
+configured Mini App URL. The chat ID is required as the command argument.
+
 Theme data is maintained outside version control in `config/themes.json`.
 Images referenced by the configuration are served from
 `apps/client/public/themes/`; provision those images before building the client.

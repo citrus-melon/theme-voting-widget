@@ -14,6 +14,7 @@ import {
 } from "@theme-voting/shared";
 import { configurationStatus, loadThemeConfiguration } from "./config.js";
 import { ResponseStore } from "./persistence.js";
+import { validateTelegramInitData } from "./telegram.js";
 
 const port = Number(process.env.PORT ?? 3001);
 
@@ -22,8 +23,8 @@ function json(response: http.ServerResponse, status: number, body: unknown): voi
     "content-type": "application/json",
     "cache-control": "no-store",
     "access-control-allow-origin": "*",
-    "access-control-allow-methods": "GET, PUT, PATCH, OPTIONS",
-    "access-control-allow-headers": "content-type",
+    "access-control-allow-methods": "GET, POST, PUT, PATCH, OPTIONS",
+    "access-control-allow-headers": "content-type,x-telegram-init-data",
   });
   response.end(JSON.stringify(body));
 }
@@ -119,9 +120,11 @@ function validateConfiguredProposals(
 export function createServer(options?: {
   configuration?: ReturnType<typeof loadThemeConfiguration>;
   store?: ResponseStore;
+  telegramBotToken?: string;
 }): http.Server {
   const configuration = options?.configuration ?? loadThemeConfiguration();
   const store = options?.store ?? new ResponseStore();
+  const telegramBotToken = options?.telegramBotToken ?? process.env.TELEGRAM_BOT_TOKEN;
   const activeIds = new Set(configuration.partialThemes.map((theme) => theme.id));
 
   return http.createServer(async (request, response) => {
@@ -132,8 +135,8 @@ export function createServer(options?: {
         response.writeHead(204, {
           "cache-control": "no-store",
           "access-control-allow-origin": "*",
-          "access-control-allow-methods": "GET, PUT, PATCH, OPTIONS",
-          "access-control-allow-headers": "content-type",
+          "access-control-allow-methods": "GET, POST, PUT, PATCH, OPTIONS",
+          "access-control-allow-headers": "content-type,x-telegram-init-data",
         });
         response.end();
         return;
@@ -158,11 +161,79 @@ export function createServer(options?: {
         return;
       }
 
+      if (request.method === "POST" && url.pathname === "/api/telegram/auth") {
+        if (!telegramBotToken) {
+          error(response, 503, "Telegram authentication is not configured");
+          return;
+        }
+        let body: unknown;
+        try {
+          body = await readJson(request);
+        } catch (cause) {
+          error(
+            response,
+            400,
+            cause instanceof Error ? cause.message : "Invalid request body",
+          );
+          return;
+        }
+        const initData = body && typeof body === "object" && !Array.isArray(body)
+          ? (body as Record<string, unknown>).initData
+          : undefined;
+        if (typeof initData !== "string") {
+          error(response, 400, "initData must be a string");
+          return;
+        }
+        try {
+          const identity = validateTelegramInitData(
+            initData,
+            telegramBotToken,
+          );
+          json(response, 200, { identity });
+        } catch (cause) {
+          error(
+            response,
+            401,
+            cause instanceof Error ? cause.message : "Telegram authentication failed",
+          );
+        }
+        return;
+      }
+
       if (url.pathname.startsWith("/api/responses/")) {
         const identity = parseIdentity(url.pathname);
         if (!identity) {
           error(response, 400, "Invalid voter identity");
           return;
+        }
+
+        if (identity.kind === "telegram") {
+          if (!telegramBotToken) {
+            error(response, 503, "Telegram authentication is not configured");
+            return;
+          }
+          const initData = request.headers["x-telegram-init-data"];
+          if (typeof initData !== "string") {
+            error(response, 401, "Telegram authentication is required");
+            return;
+          }
+          try {
+            const authenticatedIdentity = validateTelegramInitData(
+              initData,
+              telegramBotToken,
+            );
+            if (authenticatedIdentity.identifier !== identity.identifier) {
+              error(response, 403, "Telegram identity does not match the request");
+              return;
+            }
+          } catch (cause) {
+            error(
+              response,
+              401,
+              cause instanceof Error ? cause.message : "Telegram authentication failed",
+            );
+            return;
+          }
         }
 
         if (request.method === "GET") {

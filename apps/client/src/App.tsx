@@ -103,7 +103,7 @@ export function App() {
       {screen === "intro" && (
         <IntroScreen
           strings={configuration.strings}
-          onStart={() => setScreen(session.identity?.kind === "name" ? "approvals" : "name")}
+          onStart={() => setScreen(session.identity ? "approvals" : "name")}
         />
       )}
 
