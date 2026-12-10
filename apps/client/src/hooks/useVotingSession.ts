@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type {
+  AggregateResults,
   ThemeConfiguration,
   ThemeProposal,
   VoterIdentity,
@@ -179,6 +180,20 @@ export function useVotingSession() {
     return true;
   }
 
+  async function loadAggregateResults(): Promise<AggregateResults | null> {
+    if (!identity) return null;
+    const identifier = encodeURIComponent(identity.identifier);
+    const headers = identity.kind === "telegram"
+      ? { "x-telegram-init-data": telegramLaunch.initData }
+      : undefined;
+    const result = await apiRequest<AggregateResults | { error: string }>(
+      `/api/results/${identity.kind}/${identifier}`,
+      headers ? { headers } : undefined,
+    ).catch(() => null);
+    if (!result || result.status !== 200) return null;
+    return result.body as AggregateResults;
+  }
+
   return {
     configuration,
     identity,
@@ -188,5 +203,6 @@ export function useVotingSession() {
     saveError,
     beginNameSession,
     saveProposals,
+    loadAggregateResults,
   };
 }

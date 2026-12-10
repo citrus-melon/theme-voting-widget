@@ -112,6 +112,8 @@ export function loadThemeConfiguration(
     "resultsTitle",
     "resultsBody",
     "resultsEditButton",
+    "resultsApprovalLabel",
+    "resultsCompatibilityLabel",
     "savingText",
     "loadResponseError",
     "createResponseError",
@@ -121,6 +123,10 @@ export function loadThemeConfiguration(
     if (typeof strings[key] !== "string" || strings[key].trim() === "") {
       throw new Error(`Theme configuration string ${key} must be non-empty`);
     }
+  }
+  if (strings.resultsSortLabel !== undefined &&
+      (typeof strings.resultsSortLabel !== "string" || strings.resultsSortLabel.trim() === "")) {
+    throw new Error("Theme configuration string resultsSortLabel must be non-empty");
   }
 
   return {
@@ -180,6 +186,11 @@ export function loadThemeConfiguration(
       resultsTitle: strings.resultsTitle as string,
       resultsBody: strings.resultsBody as string,
       resultsEditButton: strings.resultsEditButton as string,
+      resultsApprovalLabel: strings.resultsApprovalLabel as string,
+      resultsCompatibilityLabel: strings.resultsCompatibilityLabel as string,
+      resultsSortLabel: typeof strings.resultsSortLabel === "string"
+        ? strings.resultsSortLabel
+        : "Sort by",
       savingText: strings.savingText as string,
       loadResponseError: strings.loadResponseError as string,
       createResponseError: strings.createResponseError as string,

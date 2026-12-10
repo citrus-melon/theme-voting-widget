@@ -208,4 +208,95 @@ describe("response API", () => {
       identity: { kind: "telegram", identifier: "123456" },
     });
   });
+
+  it("returns aggregate results for existing name and Telegram identities", async () => {
+    const { baseUrl } = await startTestServer();
+
+    await fetch(`${baseUrl}/api/responses/name/Alex`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        proposals: [["forest"], ["forest", "ocean"]],
+        completed: true,
+      }),
+    });
+    await fetch(`${baseUrl}/api/responses/name/Blair`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        proposals: [["ocean"]],
+        completed: false,
+      }),
+    });
+
+    const aggregate = await fetch(`${baseUrl}/api/results/name/Alex`);
+    expect(aggregate.status).toBe(200);
+    const body = await aggregate.json();
+    expect(body.completedResponseCount).toBe(1);
+    expect(body.themes).toContainEqual({
+      theme: ["forest"],
+      approvalCount: 1,
+      compatibilityCount: 1,
+    });
+    expect(body.themes).toContainEqual({
+      theme: ["forest", "ocean"],
+      approvalCount: 1,
+      compatibilityCount: 1,
+    });
+
+    expect((await fetch(`${baseUrl}/api/results/name/Missing`)).status).toBe(404);
+
+    const telegramEndpoint = `${baseUrl}/api/results/telegram/123456`;
+    expect((await fetch(telegramEndpoint)).status).toBe(401);
+    await fetch(`${baseUrl}/api/responses/telegram/123456`, {
+      method: "PUT",
+      headers: {
+        "content-type": "application/json",
+        "x-telegram-init-data": createTelegramInitData(123456),
+      },
+      body: JSON.stringify({ proposals: [["cosmos"]], completed: true }),
+    });
+    const telegramResults = await fetch(telegramEndpoint, {
+      headers: { "x-telegram-init-data": createTelegramInitData(123456) },
+    });
+    expect(telegramResults.status).toBe(200);
+  });
+
+  it("exports trusted aggregate and full-response reports as JSON, HTML, and CSV", async () => {
+    const { baseUrl } = await startTestServer();
+
+    await fetch(`${baseUrl}/api/responses/name/Alex`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        proposals: [["forest"], ["forest", "ocean"]],
+        completed: true,
+      }),
+    });
+
+    const jsonResponse = await fetch(`${baseUrl}/api/trusted/results`);
+    expect(jsonResponse.status).toBe(200);
+    expect(jsonResponse.headers.get("cache-control")).toBe("no-store");
+    const report = await jsonResponse.json();
+    expect(report.aggregates.completedResponseCount).toBe(1);
+    expect(report.responses).toEqual([
+      expect.objectContaining({
+        identity: { kind: "name", identifier: "Alex" },
+        completed: true,
+      }),
+    ]);
+
+    const htmlResponse = await fetch(`${baseUrl}/api/trusted/results?format=html`);
+    expect(htmlResponse.headers.get("content-type")).toContain("text/html");
+    const html = await htmlResponse.text();
+    expect(html).toContain("Full responses");
+    expect(html).toContain("Alex");
+    expect(html).toContain("forest");
+
+    const csvResponse = await fetch(`${baseUrl}/api/trusted/results?format=csv`);
+    expect(csvResponse.headers.get("content-type")).toContain("text/csv");
+    expect(csvResponse.headers.get("content-disposition")).toContain("theme-voting-results.csv");
+    const csv = await csvResponse.text();
+    expect(csv).toContain("name,Alex,true");
+  });
 });

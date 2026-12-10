@@ -53,6 +53,14 @@ behavioral requirements in `requirements.md`, where possible.
 * Rely on reverse-proxy or network allowlisting for endpoint access.
 * Provide browser-friendly HTML and JSON representations.
 * Offer CSV export as an optional convenience for trusted users.
+* Count exact theme approval by the canonical proposal set.
+* Count compatibility once per completed response when a response proposal
+  contains the theme or an inclusive superset.
+* Expose aggregate results through the existing voter identity routes; Telegram
+  routes require signed launch data and name-voter routes rely on the trusted
+  network boundary.
+* Do not enforce completion at the aggregate API. The voter UI shows aggregate
+  results only after the thanks/completion step.
 
 ## Response API
 

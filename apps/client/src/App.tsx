@@ -1,4 +1,5 @@
 import { setInitialThemeApproval } from "@theme-voting/shared";
+import type { AggregateResults } from "@theme-voting/shared";
 import { useState } from "react";
 import { useVotingSession } from "./hooks/useVotingSession.js";
 import { ApprovalScreen } from "./components/ApprovalScreen.js";
@@ -13,6 +14,7 @@ export function App() {
   const session = useVotingSession();
   const [screen, setScreen] = useState<VotingScreen>("intro");
   const [approvalIndex, setApprovalIndex] = useState(0);
+  const [aggregateResults, setAggregateResults] = useState<AggregateResults | null>(null);
   const configuration = session.configuration;
   const themes = configuration?.partialThemes ?? [];
   const proposals = session.response?.proposals ?? [];
@@ -145,8 +147,17 @@ export function App() {
       {(screen === "thanks" || screen === "results") && (
         <CompletionScreen
           results={screen === "results"}
+          aggregateResults={aggregateResults}
+          themes={themes}
           strings={configuration.strings}
-          onShowResults={() => setScreen("results")}
+          onShowResults={() => {
+            void session.loadAggregateResults().then((next) => {
+              if (next) {
+                setAggregateResults(next);
+                setScreen("results");
+              }
+            });
+          }}
           onEdit={() => {
             setApprovalIndex(0);
             setScreen("approvals");

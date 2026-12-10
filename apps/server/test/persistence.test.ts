@@ -83,6 +83,17 @@ describe("configuration compatibility", () => {
     );
   });
 
+  it("defaults the results sort label for older theme configurations", () => {
+    const directory = mkdtempSync(join(tmpdir(), "theme-config-"));
+    directories.push(directory);
+    const configuration = loadThemeConfiguration();
+    const { resultsSortLabel: _resultsSortLabel, ...strings } = configuration.strings;
+    const path = join(directory, "themes.json");
+    writeFileSync(path, JSON.stringify({ ...configuration, strings }));
+
+    expect(loadThemeConfiguration(path).strings.resultsSortLabel).toBe("Sort by");
+  });
+
   it("reports removed themes without deleting saved response data", () => {
     const configuration = loadThemeConfiguration();
     const responses = [{

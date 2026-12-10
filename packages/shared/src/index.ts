@@ -61,6 +61,9 @@ export interface UIStrings {
   resultsTitle: string;
   resultsBody: string;
   resultsEditButton: string;
+  resultsApprovalLabel: string;
+  resultsCompatibilityLabel: string;
+  resultsSortLabel: string;
   savingText: string;
   loadResponseError: string;
   createResponseError: string;
@@ -84,6 +87,25 @@ export interface VoterResponse {
   completed: boolean;
   updatedAt: string;
 }
+
+export interface ThemeAggregate {
+  theme: ThemeProposal;
+  approvalCount: number;
+  compatibilityCount: number;
+}
+
+export interface AggregateResults {
+  responseCount: number;
+  completedResponseCount: number;
+  themes: readonly ThemeAggregate[];
+}
+
+export interface TrustedResults {
+  aggregates: AggregateResults;
+  responses: readonly VoterResponse[];
+}
+
+export type AggregateSortMetric = "approval" | "compatibility";
 
 export interface HealthResponse {
   ok: true;
@@ -164,4 +186,68 @@ export function validateThemeProposal(
     throw new Error("Theme proposal IDs must be non-empty strings");
   }
   return canonical;
+}
+
+export function aggregateResults(
+  partialThemes: readonly PartialTheme[],
+  responses: readonly VoterResponse[],
+): AggregateResults {
+  const completed = responses.filter((response) => response.completed);
+  const candidates = new Map<string, ThemeProposal>();
+
+  for (const theme of partialThemes) {
+    const proposal = canonicalThemeProposal([theme.id]);
+    candidates.set(proposalKey(proposal), proposal);
+  }
+  for (const response of completed) {
+    for (const proposal of response.proposals) {
+      const canonical = canonicalThemeProposal(proposal);
+      candidates.set(proposalKey(canonical), canonical);
+    }
+  }
+
+  const themes = [...candidates.values()]
+    .sort((left, right) =>
+      proposalKey(left).localeCompare(proposalKey(right)),
+    )
+    .map((theme) => {
+      const themeKey = proposalKey(theme);
+      let approvalCount = 0;
+      let compatibilityCount = 0;
+
+      for (const response of completed) {
+        const compatible = response.proposals.some((proposal) =>
+          theme.every((themeId) => proposal.includes(themeId)),
+        );
+        if (compatible) {
+          compatibilityCount += 1;
+        }
+        if (response.proposals.some((proposal) =>
+          proposalKey(proposal) === themeKey,
+        )) {
+          approvalCount += 1;
+        }
+      }
+
+      return { theme, approvalCount, compatibilityCount };
+    });
+
+  return {
+    responseCount: responses.length,
+    completedResponseCount: completed.length,
+    themes,
+  };
+}
+
+export function sortThemeAggregates(
+  aggregates: readonly ThemeAggregate[],
+  metric: AggregateSortMetric,
+): ThemeAggregate[] {
+  const countFor = (aggregate: ThemeAggregate) =>
+    metric === "approval" ? aggregate.approvalCount : aggregate.compatibilityCount;
+
+  return [...aggregates].sort((left, right) =>
+    countFor(right) - countFor(left) ||
+    left.theme.join(" + ").localeCompare(right.theme.join(" + ")),
+  );
 }

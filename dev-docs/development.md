@@ -43,6 +43,26 @@ include them in deployment. Voter responses are stored in SQLite at `SQLITE_PATH
 existing proposals but hides them from new voting; use the configuration-status
 warning to identify migration impact.
 
+## Results and reporting
+
+The voter-facing results UI loads `GET /api/results/:kind/:identifier` after the
+voter completes the flow. Telegram requests require the existing signed
+`x-telegram-init-data` header. Name-voter requests use the name identity path and
+are intended to be reachable only from the trusted network. The route does not
+create missing responses and does not use a server-side completion gate; the
+browser flow controls when aggregates are shown.
+
+Trusted administrators can read full results from:
+
+- `GET /api/trusted/results` for JSON
+- `GET /api/trusted/results?format=html` for browser-friendly HTML
+- `GET /api/trusted/results?format=csv` for CSV download
+
+The trusted routes expose every persisted response, including voter names,
+proposals, completion state, and update timestamps. They must remain behind a
+reverse proxy or network allowlist. The application does not provide login for
+these routes.
+
 ## Validation
 
 ```sh
