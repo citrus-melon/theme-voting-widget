@@ -1,0 +1,14 @@
+.git
+node_modules
+**/node_modules
+**/dist
+**/.vite
+**/*.tsbuildinfo
+config/
+data/
+apps/client/public/themes/
+.env
+.env.*
+!.env.example
+dev-docs/
+temporary-docs/

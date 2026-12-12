@@ -9,7 +9,7 @@
     "test": "pnpm -r --if-present test"
   },
   "engines": {
-    "node": ">=20",
+    "node": ">=22.12",
     "pnpm": ">=9"
   },
   "packageManager": "pnpm@10.28.2"
