@@ -48,27 +48,90 @@ async function readJson(request: http.IncomingMessage): Promise<unknown> {
   return JSON.parse(text) as unknown;
 }
 
-function parseIdentity(pathname: string): VoterIdentity | null {
-  const match = /^\/api\/responses\/(name|telegram)\/([^/]+)$/.exec(pathname);
-  if (!match) {
+function parseIdentity(
+  pathname: string,
+  resource: "responses" | "results",
+): VoterIdentity | null {
+  const match = /^\/api\/(responses|results)\/(name|telegram)\/([^/]+)$/.exec(pathname);
+  if (!match || match[1] !== resource) {
     return null;
   }
 
   let identifier: string;
   try {
-    identifier = decodeURIComponent(match[2]!).trim();
+    identifier = decodeURIComponent(match[3]!).trim();
   } catch {
     return null;
   }
   if (identifier === "" || identifier.length > 200) {
     return null;
   }
-  return { kind: match[1] as "name" | "telegram", identifier };
+  return { kind: match[2] as "name" | "telegram", identifier };
 }
 
 function error(response: http.ServerResponse, status: number, message: string): void {
   const body: ApiErrorResponse = { error: message };
   json(response, status, body);
+}
+
+type IdentityResolution =
+  | { identity: VoterIdentity }
+  | { error: { status: number; message: string } };
+
+function authenticateTelegram(
+  initData: unknown,
+  telegramBotToken: string | undefined,
+): IdentityResolution {
+  if (!telegramBotToken) {
+    return {
+      error: { status: 503, message: "Telegram authentication is not configured" },
+    };
+  }
+  if (typeof initData !== "string") {
+    return {
+      error: { status: 401, message: "Telegram authentication is required" },
+    };
+  }
+
+  try {
+    return { identity: validateTelegramInitData(initData, telegramBotToken) };
+  } catch (cause) {
+    return {
+      error: {
+        status: 401,
+        message: cause instanceof Error
+          ? cause.message
+          : "Telegram authentication failed",
+      },
+    };
+  }
+}
+
+function resolveIdentity(
+  request: http.IncomingMessage,
+  requestedIdentity: VoterIdentity,
+  telegramBotToken: string | undefined,
+): IdentityResolution {
+  if (requestedIdentity.kind === "name") {
+    return { identity: requestedIdentity };
+  }
+
+  const authentication = authenticateTelegram(
+    request.headers["x-telegram-init-data"],
+    telegramBotToken,
+  );
+  if ("error" in authentication) {
+    return authentication;
+  }
+  if (authentication.identity.identifier !== requestedIdentity.identifier) {
+    return {
+      error: {
+        status: 403,
+        message: "Telegram identity does not match the request",
+      },
+    };
+  }
+  return authentication;
 }
 
 function parseUpdate(value: unknown): ResponseUpdateRequest {
@@ -250,57 +313,23 @@ export function createServer(options?: {
       }
 
       if (request.method === "GET" && /^\/api\/results\/(name|telegram)\/[^/]+$/.test(url.pathname)) {
-        const match = /^\/api\/results\/(name|telegram)\/([^/]+)$/.exec(url.pathname);
-        if (!match) {
-          error(response, 400, "Invalid voter identity");
-          return;
-        }
-        let identifier: string;
-        try {
-          identifier = decodeURIComponent(match[2]!).trim();
-        } catch {
-          error(response, 400, "Invalid voter identity");
-          return;
-        }
-        if (identifier === "" || identifier.length > 200) {
+        const requestedIdentity = parseIdentity(url.pathname, "results");
+        if (!requestedIdentity) {
           error(response, 400, "Invalid voter identity");
           return;
         }
 
-        const identity: VoterIdentity = {
-          kind: match[1] as "name" | "telegram",
-          identifier,
-        };
-        if (identity.kind === "telegram") {
-          if (!telegramBotToken) {
-            error(response, 503, "Telegram authentication is not configured");
-            return;
-          }
-          const initData = request.headers["x-telegram-init-data"];
-          if (typeof initData !== "string") {
-            error(response, 401, "Telegram authentication is required");
-            return;
-          }
-          try {
-            const authenticatedIdentity = validateTelegramInitData(
-              initData,
-              telegramBotToken,
-            );
-            if (authenticatedIdentity.identifier !== identity.identifier) {
-              error(response, 403, "Telegram identity does not match the request");
-              return;
-            }
-          } catch (cause) {
-            error(
-              response,
-              401,
-              cause instanceof Error ? cause.message : "Telegram authentication failed",
-            );
-            return;
-          }
+        const resolution = resolveIdentity(
+          request,
+          requestedIdentity,
+          telegramBotToken,
+        );
+        if ("error" in resolution) {
+          error(response, resolution.error.status, resolution.error.message);
+          return;
         }
 
-        if (!store.get(identity)) {
+        if (!store.get(resolution.identity)) {
           error(response, 404, "Response not found");
           return;
         }
@@ -360,60 +389,34 @@ export function createServer(options?: {
           error(response, 400, "initData must be a string");
           return;
         }
-        try {
-          const identity = validateTelegramInitData(
-            initData,
-            telegramBotToken,
-          );
-          json(response, 200, { identity });
-        } catch (cause) {
-          error(
-            response,
-            401,
-            cause instanceof Error ? cause.message : "Telegram authentication failed",
-          );
+        const authentication = authenticateTelegram(initData, telegramBotToken);
+        if ("error" in authentication) {
+          error(response, authentication.error.status, authentication.error.message);
+          return;
         }
+        json(response, 200, { identity: authentication.identity });
         return;
       }
 
       if (url.pathname.startsWith("/api/responses/")) {
-        const identity = parseIdentity(url.pathname);
-        if (!identity) {
+        const requestedIdentity = parseIdentity(url.pathname, "responses");
+        if (!requestedIdentity) {
           error(response, 400, "Invalid voter identity");
           return;
         }
 
-        if (identity.kind === "telegram") {
-          if (!telegramBotToken) {
-            error(response, 503, "Telegram authentication is not configured");
-            return;
-          }
-          const initData = request.headers["x-telegram-init-data"];
-          if (typeof initData !== "string") {
-            error(response, 401, "Telegram authentication is required");
-            return;
-          }
-          try {
-            const authenticatedIdentity = validateTelegramInitData(
-              initData,
-              telegramBotToken,
-            );
-            if (authenticatedIdentity.identifier !== identity.identifier) {
-              error(response, 403, "Telegram identity does not match the request");
-              return;
-            }
-          } catch (cause) {
-            error(
-              response,
-              401,
-              cause instanceof Error ? cause.message : "Telegram authentication failed",
-            );
-            return;
-          }
+        const resolution = resolveIdentity(
+          request,
+          requestedIdentity,
+          telegramBotToken,
+        );
+        if ("error" in resolution) {
+          error(response, resolution.error.status, resolution.error.message);
+          return;
         }
 
         if (request.method === "GET") {
-          const saved = store.get(identity);
+          const saved = store.get(resolution.identity);
           if (!saved) {
             error(response, 404, "Response not found");
             return;
@@ -473,7 +476,7 @@ export function createServer(options?: {
             return;
           }
 
-          const existing = store.get(identity);
+          const existing = store.get(resolution.identity);
           const proposals = update.proposals ??
             (existing?.proposals as readonly ThemeProposal[] | undefined) ??
             [];
@@ -490,7 +493,7 @@ export function createServer(options?: {
           }
 
           const saved = store.save(
-            identity,
+            resolution.identity,
             proposals,
             update.completed ?? existing?.completed ?? false,
           );

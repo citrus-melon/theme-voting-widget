@@ -248,6 +248,12 @@ describe("response API", () => {
 
     const telegramEndpoint = `${baseUrl}/api/results/telegram/123456`;
     expect((await fetch(telegramEndpoint)).status).toBe(401);
+    const mismatchedTelegramResults = await fetch(
+      `${baseUrl}/api/results/telegram/654321`,
+      { headers: { "x-telegram-init-data": createTelegramInitData(123456) } },
+    );
+    expect(mismatchedTelegramResults.status).toBe(403);
+
     await fetch(`${baseUrl}/api/responses/telegram/123456`, {
       method: "PUT",
       headers: {
