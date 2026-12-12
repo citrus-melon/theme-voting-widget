@@ -33,8 +33,9 @@ behavioral requirements in `requirements.md`, where possible.
 * Configure bot credentials through environment variables.
 * Launch the app from a Telegram Mini App button with a fixed HTTPS URL configured by deployment.
 * Implement the CLI message action using the configured Telegram bot.
-* Verify the Telegram HMAC signature and require an `auth_date` no more than 24 hours old
-  or 30 seconds in the future. Send the signed `initData` with Telegram response API requests
+* Verify the Telegram HMAC signature using `HMAC-SHA-256(key="WebAppData", message=bot_token)`
+  as the secret key for the data-check-string HMAC. Require an `auth_date` no more than 24 hours
+  old or 30 seconds in the future. Send the signed `initData` with Telegram response API requests
   and bind each request to the user ID derived from that data; never accept a client-supplied
   Telegram identity by itself.
 * Keep name-based browser requests on their existing unauthenticated identity path.

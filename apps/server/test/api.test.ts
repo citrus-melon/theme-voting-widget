@@ -23,7 +23,7 @@ function createTelegramInitData(userId: number): string {
     .sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)
     .map(([key, value]) => `${key}=${value}`)
     .join("\n");
-  const secretKey = createHmac("sha256", telegramBotToken).update("WebAppData").digest();
+  const secretKey = createHmac("sha256", "WebAppData").update(telegramBotToken).digest();
   const hash = createHmac("sha256", secretKey).update(dataCheckString).digest("hex");
   return new URLSearchParams({ ...fields, hash }).toString();
 }
