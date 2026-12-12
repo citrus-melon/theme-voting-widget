@@ -1,8 +1,6 @@
 services:
   api:
-    build:
-      context: .
-      target: api
+    image: ghcr.io/citrus-melon/theme-voting-widget-api:${IMAGE_TAG:-latest}
     environment:
       PORT: "3001"
       SQLITE_PATH: /app/data/votes.sqlite
@@ -11,7 +9,7 @@ services:
       TELEGRAM_WEB_APP_URL: ${TELEGRAM_WEB_APP_URL:-}
     volumes:
       - type: bind
-        source: ${THEME_CONFIG_FILE:-./config/themes.json}
+        source: ${THEME_CONFIG_FILE:-./themes.json}
         target: /app/config/themes.json
         read_only: true
         bind:
@@ -32,16 +30,12 @@ services:
     restart: unless-stopped
 
   web:
-    build:
-      context: .
-      target: web
-      args:
-        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
+    image: ghcr.io/citrus-melon/theme-voting-widget-web:${IMAGE_TAG:-latest}
     ports:
       - "${HTTP_PORT:-8080}:80"
     volumes:
       - type: bind
-        source: ${THEME_IMAGES_DIR:-./apps/client/public/themes}
+        source: ${THEME_IMAGES_DIR:-./themes}
         target: /usr/share/nginx/html/themes
         read_only: true
         bind:
